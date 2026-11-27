@@ -20,7 +20,7 @@ import { EnForm } from 'jobsys-explore-next'
 
 `EnForm`（`fieldVariant="soft"`）与独立表单控件（`EnField`、`EnSelect`、`EnDate`、`EnDatetime`、`EnTime`、`EnCascader`、`EnAddress` 及 `FieldShell`）支持 `soft` 变体，采用「上置静态标签 + 浅灰圆角填充」样式，自动隐藏浮动标签与底线，并在聚焦或校验失败时展示内描边。
 
-变体解析优先级：组件实例 `variant` &gt; `EnProvider` 全局配置 `form.fieldVariant` &gt; 默认 `'standard'`。
+变体解析优先级：组件实例 `variant` &gt; `EnProvider` 全局配置 `form.fieldVariant` &gt; `EnThemeProvider preset="soft"`（自动启用 `'soft'`） &gt; 默认 `'standard'`。
 
 ```vue
 <template>

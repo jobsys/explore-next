@@ -1,6 +1,7 @@
 import { computed, defineComponent, inject, type PropType } from 'vue'
 import { Form as VarForm, Icon as VarIcon, Tooltip as VarTooltip } from '@varlet/ui'
 import { EMPTY_CONFIG, EN_CONFIG } from '../provider/config'
+import { useTheme } from '../provider/useTheme'
 import { normalizeRules } from './utils'
 import type { EnFieldVariant, EnFormRule } from './types'
 import './field-shell.less'
@@ -27,8 +28,12 @@ export default defineComponent({
   },
   setup(props, { slots }) {
     const globalConfig = inject<Record<string, any>>(EN_CONFIG, EMPTY_CONFIG)
+    const theme = useTheme()
     const isSoft = computed(
-      () => (props.variant ?? globalConfig?.form?.fieldVariant ?? 'standard') === 'soft'
+      () =>
+        (props.variant ??
+          globalConfig?.form?.fieldVariant ??
+          (theme.preset === 'soft' ? 'soft' : 'standard')) === 'soft'
     )
     const { bindForm } = VarForm.useForm()
     const { errorMessage, validate, resetValidation } = VarForm.useValidation()

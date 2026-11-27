@@ -159,4 +159,43 @@ describe('EnThemeProvider & useTheme', () => {
 
     wrapper.unmount()
   })
+
+  it('supports global soft preset with light/dark tokens, unit conversion, and :root data-en-preset cleanup', async () => {
+    const lightSoft = createExploreThemeVars({ preset: 'soft', scheme: 'light', colorPrimary: '#1ea69a' })
+    expect(lightSoft['--en-preset']).toBe('soft')
+    expect(lightSoft['--button-border-radius']).toBe('14px')
+    expect(lightSoft['--card-border-radius']).toBe('20px')
+    expect(lightSoft['--en-field-soft-radius']).toBe('16px')
+    expect(lightSoft['--color-primary-container']).toBeDefined()
+
+    const darkSoft = createExploreThemeVars({ preset: 'soft', scheme: 'dark' })
+    expect(darkSoft['--en-scheme']).toBe('dark')
+    expect(darkSoft['--en-surface']).toBe('#17171c')
+
+    const remSoft = createExploreThemeVars({
+      preset: 'soft',
+      scheme: 'light',
+      unit: 'rem',
+      remOptions: { rootFontSize: 37.5, unitPrecision: 4 },
+    })
+    expect(remSoft['--button-border-radius']).toMatch(/rem$/)
+
+    const wrapper = mount({
+      setup() {
+        return () => (
+          <EnThemeProvider preset="soft" scheme="light">
+            <span>soft</span>
+          </EnThemeProvider>
+        )
+      },
+    })
+
+    expect(document.documentElement.getAttribute('data-en-preset')).toBe('soft')
+    expect(document.documentElement.getAttribute('data-en-scheme')).toBe('light')
+    expect(wrapper.find('.en-theme-provider--soft').exists()).toBe(true)
+
+    wrapper.unmount()
+    expect(document.documentElement.getAttribute('data-en-preset')).toBeNull()
+    expect(document.documentElement.getAttribute('data-en-scheme')).toBeNull()
+  })
 })

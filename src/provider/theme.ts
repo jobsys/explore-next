@@ -1,6 +1,6 @@
 import { Themes, type ThemesToRemOptions, type ThemesToViewportOptions } from '@varlet/ui'
 
-export type ThemePreset = 'md3' | 'md2'
+export type ThemePreset = 'md3' | 'md2' | 'soft'
 export type ThemeScheme = 'light' | 'dark'
 export type ThemeUnit = 'px' | 'viewport' | 'rem'
 
@@ -54,9 +54,34 @@ export function rgbToHsl(r: number, g: number, b: number): [number, number, numb
   return [Math.round(h), Math.round(s * 100), Math.round(l * 100)]
 }
 
+const SOFT_VARLET_TOKENS: Record<string, string> = {
+  '--button-border-radius': '14px',
+  '--button-default-color': 'var(--en-surface-muted)',
+  '--card-border-radius': '20px',
+  '--card-background': 'var(--en-surface)',
+  '--card-outline-color': 'transparent',
+  '--chip-border-radius': '999px',
+  '--chip-round-radius': '999px',
+  '--dialog-border-radius': '24px',
+  '--popup-content-background-color': 'var(--en-surface)',
+  '--uploader-file-border-radius': '14px',
+  '--uploader-action-background': 'var(--en-surface-muted)',
+  '--uploader-file-name-background': 'var(--en-surface-muted)',
+  '--uploader-file-cover-background': 'var(--en-surface-muted)',
+  '--pagination-item-border-radius': '10px',
+  '--pagination-item-background': 'var(--en-surface-muted)',
+}
+
 function getBaseVarletTheme(preset: ThemePreset, scheme: ThemeScheme): Record<string, string> {
   if (preset === 'md3') {
     return scheme === 'dark' ? { ...Themes.md3Dark } : { ...Themes.md3Light }
+  }
+  if (preset === 'soft') {
+    const md3Base = scheme === 'dark' ? { ...Themes.md3Dark } : { ...Themes.md3Light }
+    return {
+      ...md3Base,
+      ...SOFT_VARLET_TOKENS,
+    }
   }
   return scheme === 'dark' ? { ...Themes.dark } : {}
 }
@@ -104,7 +129,7 @@ export function createExploreThemeVars(options: ExploreThemeOptions = {}): Recor
 
     primaryTokens['--hsl-primary'] = hslStr
     primaryTokens['--color-primary'] = `hsla(var(--hsl-primary), 1)`
-    if (preset === 'md3') {
+    if (preset === 'md3' || preset === 'soft') {
       primaryTokens['--hsl-primary-container'] = containerHsl
       primaryTokens['--color-primary-container'] = `hsla(var(--hsl-primary-container), 1)`
       primaryTokens['--hsl-on-primary-container'] = onContainerHsl
@@ -118,14 +143,41 @@ export function createExploreThemeVars(options: ExploreThemeOptions = {}): Recor
     primaryTokens['--en-primary'] = colorPrimary
   }
 
+  const isSoft = preset === 'soft'
   const semanticTokens: Record<string, string> = {
     '--en-scheme': scheme,
     '--en-preset': preset,
-    '--en-surface': scheme === 'dark' ? '#141218' : '#ffffff',
-    '--en-surface-muted': scheme === 'dark' ? '#1d1b20' : '#f5f7f7',
+    '--en-surface': isSoft
+      ? scheme === 'dark'
+        ? '#17171c'
+        : '#ffffff'
+      : scheme === 'dark'
+        ? '#141218'
+        : '#ffffff',
+    '--en-surface-muted': isSoft
+      ? scheme === 'dark'
+        ? 'rgba(255, 255, 255, 0.07)'
+        : 'rgba(15, 23, 42, 0.045)'
+      : scheme === 'dark'
+        ? '#1d1b20'
+        : '#f5f7f7',
     '--en-text': scheme === 'dark' ? 'rgba(255, 255, 255, 0.88)' : 'rgba(0, 0, 0, 0.85)',
     '--en-text-secondary': scheme === 'dark' ? 'rgba(255, 255, 255, 0.6)' : '#6d6d6d',
-    '--en-border-color': scheme === 'dark' ? 'rgba(255, 255, 255, 0.14)' : '#ebedf0',
+    '--en-border-color': isSoft
+      ? scheme === 'dark'
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.06)'
+      : scheme === 'dark'
+        ? 'rgba(255, 255, 255, 0.14)'
+        : '#ebedf0',
+    ...(isSoft
+      ? {
+          '--en-field-soft-bg':
+            scheme === 'dark' ? 'rgba(255, 255, 255, 0.07)' : 'rgba(15, 23, 42, 0.045)',
+          '--en-field-soft-radius': '16px',
+          '--en-form-inset-radius': '20px',
+        }
+      : {}),
   }
 
   return {

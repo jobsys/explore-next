@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { watchTheme, type Theme } from '@varlet/cli/client'
+import { getBrowserTheme, watchTheme } from '@varlet/cli/client'
 import EnSignaturePad from '../EnSignaturePad'
 import EnButton from '../../button/EnButton'
 import EnProvider from '../../provider/EnProvider'
@@ -10,10 +10,12 @@ import type { ThemePreset, ThemeScheme } from '../../provider/theme'
 const preset = ref<ThemePreset>('md3')
 const scheme = ref<ThemeScheme>('light')
 
-watchTheme((theme: Theme) => {
-  preset.value = theme.startsWith('md3') ? 'md3' : 'md2'
+const syncTheme = (theme: string) => {
+  preset.value = theme.startsWith('soft') ? 'soft' : theme.startsWith('md3') ? 'md3' : 'md2'
   scheme.value = theme.toLowerCase().includes('dark') ? 'dark' : 'light'
-})
+}
+syncTheme(getBrowserTheme())
+watchTheme((theme) => syncTheme(theme))
 
 const padRef = ref<any>(null)
 const readonlyPadRef = ref<any>(null)

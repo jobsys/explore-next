@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick, ref } from 'vue'
 import { EnField, EnForm, normalizeRules, useAddressFullCode, useAddressNameFormCode } from '../src/form'
-import { EnProvider } from '../src/provider'
+import { EnProvider, EnThemeProvider } from '../src/provider'
 import type { EnFormExposed, EnFormItemConfig } from '../src/form/types'
 
 describe('EnForm utilities & address helpers', () => {
@@ -217,5 +217,41 @@ describe('EnForm component', () => {
     expect(providerWrapper.findAll('.en-field--soft').length).toBe(2)
     expect(providerWrapper.find('.en-field-shell--soft').exists()).toBe(true)
     providerWrapper.unmount()
+  })
+
+  it('enables soft variant automatically under EnThemeProvider preset="soft" and allows explicit override', async () => {
+    const items: EnFormItemConfig[] = [
+      { key: 'reason', title: '事由', type: 'input' },
+      { key: 'is_out', title: '是否离校', type: 'switch' },
+    ]
+
+    const wrapper = mount({
+      setup() {
+        return () => (
+          <EnThemeProvider preset="soft">
+            <EnField class="theme-soft-field" modelValue="" label="全局柔和" placeholder="输入" />
+            <EnField
+              class="override-field"
+              modelValue=""
+              label="局部覆盖"
+              variant="outlined"
+              placeholder="输入"
+            />
+            <EnForm class="theme-soft-form" form={items} />
+            <EnForm class="override-form" form={items} fieldVariant="standard" />
+          </EnThemeProvider>
+        )
+      },
+    })
+    await nextTick()
+
+    expect(wrapper.find('.theme-soft-field').classes()).toContain('en-field--soft')
+    expect(wrapper.find('.override-field').classes()).not.toContain('en-field--soft')
+    expect(wrapper.find('.theme-soft-form .en-field--soft').exists()).toBe(true)
+    expect(wrapper.find('.theme-soft-form .en-field-shell--soft').exists()).toBe(true)
+    expect(wrapper.find('.override-form .en-field--soft').exists()).toBe(false)
+    expect(wrapper.find('.override-form .en-field-shell--soft').exists()).toBe(false)
+
+    wrapper.unmount()
   })
 })

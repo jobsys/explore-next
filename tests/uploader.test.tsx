@@ -113,4 +113,226 @@ describe('EnUploader', () => {
     postSpy.mockRestore()
     wrapper.unmount()
   })
+
+  it('removes files when clicking .var-uploader__file-close in both multi-file and single-file modes', async () => {
+    const multiModel = ref<any[]>([
+      { url: 'https://example.com/1.png', path: '/1.png', name: '1.png' },
+      { url: 'https://example.com/2.png', path: '/2.png', name: '2.png' },
+    ])
+
+    const multiWrapper = mount({
+      setup() {
+        return () => (
+          <EnUploader
+            maxNum={3}
+            modelValue={multiModel.value}
+            onUpdate:modelValue={(v: any) => {
+              multiModel.value = v
+            }}
+          />
+        )
+      },
+    })
+
+    await nextTick()
+    expect(multiWrapper.findAll('.var-uploader__file')).toHaveLength(2)
+
+    await multiWrapper.findAll('.var-uploader__file-close')[0].trigger('click')
+    await flushPromises()
+    await nextTick()
+
+    expect(multiWrapper.findAll('.var-uploader__file')).toHaveLength(1)
+    expect(multiModel.value).toHaveLength(1)
+    expect(multiModel.value[0].path).toBe('/2.png')
+    multiWrapper.unmount()
+
+    const singleModel = ref<any>({
+      url: 'https://example.com/single.png',
+      path: '/single.png',
+      name: 'single.png',
+    })
+
+    const singleWrapper = mount({
+      setup() {
+        return () => (
+          <EnUploader
+            maxNum={1}
+            modelValue={singleModel.value}
+            onUpdate:modelValue={(v: any) => {
+              singleModel.value = v
+            }}
+          />
+        )
+      },
+    })
+
+    await nextTick()
+    expect(singleWrapper.findAll('.var-uploader__file')).toHaveLength(1)
+
+    await singleWrapper.find('.var-uploader__file-close').trigger('click')
+    await flushPromises()
+    await nextTick()
+
+    expect(singleWrapper.findAll('.var-uploader__file')).toHaveLength(0)
+    expect(singleModel.value.path).toBe('')
+    expect(singleModel.value.url).toBe('')
+    singleWrapper.unmount()
+  })
+
+  it('excludes loading files from modelValue and preserves in-flight uploads during concurrent uploads', async () => {
+    const resolvers: Array<(value: any) => void> = []
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          resolvers.push(resolve)
+        })
+    )
+
+    const model = ref<any[]>([])
+    const wrapper = mount({
+      setup() {
+        return () => (
+          <EnUploader
+            action="/api/upload"
+            maxNum={5}
+            modelValue={model.value}
+            onUpdate:modelValue={(v: any) => {
+              model.value = v
+            }}
+          />
+        )
+      },
+    })
+
+    const uploaderComp = wrapper.findComponent({ name: 'VarUploader' })
+    const file1: any = { id: 10, name: 'first.jpg', file: new File(['1'], 'first.jpg'), state: 'loading' }
+    const file2: any = { id: 11, name: 'second.jpg', file: new File(['2'], 'second.jpg'), state: 'loading' }
+
+    await uploaderComp.vm.$emit('update:modelValue', [file1, file2])
+    uploaderComp.vm.$emit('afterRead', file1)
+    uploaderComp.vm.$emit('afterRead', file2)
+    await nextTick()
+
+    expect(model.value).toHaveLength(0)
+
+    resolvers[0]({
+      status: 'SUCCESS',
+      result: { name: 'first.jpg', path: '/first.jpg', url: 'https://example.com/first.jpg' },
+    })
+    await flushPromises()
+    await nextTick()
+
+    expect(model.value).toHaveLength(1)
+    expect(model.value[0].path).toBe('/first.jpg')
+    expect(wrapper.findAll('.var-uploader__file')).toHaveLength(2)
+
+    resolvers[1]({
+      status: 'SUCCESS',
+      result: { name: 'second.jpg', path: '/second.jpg', url: 'https://example.com/second.jpg' },
+    })
+    await flushPromises()
+    await nextTick()
+
+    expect(model.value).toHaveLength(2)
+    expect(model.value.map((f) => f.path)).toEqual(['/first.jpg', '/second.jpg'])
+
+    postSpy.mockRestore()
+    wrapper.unmount()
+  })
+
+  it('uses EnProvider config.network.client during upload instead of global axios', async () => {
+    const axiosSpy = vi.spyOn(axios, 'post')
+    const customPost = vi.fn().mockResolvedValue({
+      status: 'SUCCESS',
+      result: { name: 'custom.jpg', path: '/custom.jpg', url: 'https://example.com/custom.jpg' },
+    })
+    const model = ref<any[]>([])
+
+    const wrapper = mount({
+      setup() {
+        return () => (
+          <EnProvider config={{ network: { client: { post: customPost } as any } }}>
+            <EnUploader
+              action="/api/upload"
+              maxNum={3}
+              modelValue={model.value}
+              onUpdate:modelValue={(v: any) => {
+                model.value = v
+              }}
+            />
+          </EnProvider>
+        )
+      },
+    })
+
+    const uploaderComp = wrapper.findComponent({ name: 'VarUploader' })
+    const fileItem: any = { id: 20, name: 'custom.jpg', file: new File(['c'], 'custom.jpg'), state: 'loading' }
+    await uploaderComp.vm.$emit('update:modelValue', [fileItem])
+    await uploaderComp.vm.$emit('afterRead', fileItem)
+    await flushPromises()
+
+    expect(customPost).toHaveBeenCalledTimes(1)
+    expect(axiosSpy).not.toHaveBeenCalled()
+    expect(model.value).toHaveLength(1)
+    expect(model.value[0].path).toBe('/custom.jpg')
+
+    axiosSpy.mockRestore()
+    wrapper.unmount()
+  })
+
+  it('aborts in-flight upload when removing a loading file and does not re-add it', async () => {
+    let capturedSignal: AbortSignal | undefined
+    let resolveUpload: ((val: any) => void) | undefined
+    const postSpy = vi.spyOn(axios, 'post').mockImplementation((_url, _data, config) => {
+      capturedSignal = config?.signal as AbortSignal | undefined
+      return new Promise((resolve) => {
+        resolveUpload = resolve
+      })
+    })
+
+    const model = ref<any[]>([])
+    const wrapper = mount({
+      setup() {
+        return () => (
+          <EnUploader
+            action="/api/upload"
+            maxNum={3}
+            modelValue={model.value}
+            onUpdate:modelValue={(v: any) => {
+              model.value = v
+            }}
+          />
+        )
+      },
+    })
+
+    const uploaderComp = wrapper.findComponent({ name: 'VarUploader' })
+    const loadingFile: any = { id: 30, name: 'pending.jpg', file: new File(['p'], 'pending.jpg'), state: 'loading' }
+    await uploaderComp.vm.$emit('update:modelValue', [loadingFile])
+    uploaderComp.vm.$emit('afterRead', loadingFile)
+    await nextTick()
+
+    expect(capturedSignal?.aborted).toBe(false)
+    expect(wrapper.findAll('.var-uploader__file')).toHaveLength(1)
+
+    await wrapper.find('.var-uploader__file-close').trigger('click')
+    await flushPromises()
+    await nextTick()
+
+    expect(capturedSignal?.aborted).toBe(true)
+    expect(wrapper.findAll('.var-uploader__file')).toHaveLength(0)
+    expect(model.value).toHaveLength(0)
+
+    resolveUpload?.({
+      status: 'SUCCESS',
+      result: { name: 'pending.jpg', path: '/pending.jpg', url: 'https://example.com/pending.jpg' },
+    })
+    await flushPromises()
+    await nextTick()
+
+    expect(model.value).toHaveLength(0)
+
+    postSpy.mockRestore()
+    wrapper.unmount()
+  })
 })

@@ -1,8 +1,8 @@
-import { computed, defineComponent, onMounted, ref, watch } from 'vue'
+import { computed, defineComponent, inject, nextTick, onMounted, ref, toRaw, watch } from 'vue'
 import { ImagePreview, Snackbar, Uploader as VarUploader, type VarFile } from '@varlet/ui'
 import { isArray, isEqual, isFunction, map, pick, random } from 'lodash-es'
-import { STATUS, useFetch } from '../hooks'
-import { useComponentConfig } from '../provider/config'
+import { STATUS, useFetch, type UseFetchClient } from '../hooks'
+import { EMPTY_CONFIG, EN_CONFIG, useComponentConfig } from '../provider/config'
 import EnButton from '../button/EnButton'
 import { getFileExtension, getPreviewKind } from '../file-preview/utils'
 import { uploaderDefaults, uploaderNamespace } from './config'
@@ -24,8 +24,10 @@ export default defineComponent({
   props: enUploaderProps,
   emits: ['update:modelValue', 'success', 'change'],
   setup(props, { emit, slots }) {
+    const globalConfig = inject<Record<string, any>>(EN_CONFIG, EMPTY_CONFIG)
     const cfg = useComponentConfig(uploaderNamespace, uploaderDefaults, props)
     const fileList = ref<InternalVarFile[]>([])
+    const activeUploads = new WeakMap<object, UseFetchClient>()
 
     const idKey = computed(() => cfg.value.defaultFileItem.id || 'id')
     const urlKey = computed(() => cfg.value.defaultFileItem.url || 'url')
@@ -37,7 +39,12 @@ export default defineComponent({
     const processFileList = (list: InternalVarFile[]) => {
       const keyMapValues = Object.values(cfg.value.defaultFileItem)
       const valid = list
-        .filter((item) => item.state === 'success' || Boolean(item[nameKey.value]) || Boolean(item[pathKey.value]))
+        .filter(
+          (item) =>
+            item.state !== 'loading' &&
+            item.state !== 'error' &&
+            (item.state === 'success' || Boolean(item[pathKey.value]))
+        )
         .map((item) => {
           const picked = pick(item, keyMapValues) as Record<string, any>
           if (!item._hasExternalId) {
@@ -74,7 +81,8 @@ export default defineComponent({
         return
       }
       const arr = isArray(input) ? input : [input]
-      fileList.value = arr
+      const loadingFiles = fileList.value.filter((item) => item.state === 'loading')
+      const nextFiles = arr
         .filter((item) => Boolean(item[urlKey.value] || item[pathKey.value]))
         .map((item) => ({
           id: random(1, 10000000),
@@ -86,6 +94,8 @@ export default defineComponent({
           _hasExternalId: item[idKey.value] !== undefined && item[idKey.value] !== null && item[idKey.value] !== '',
           ...item,
         }))
+
+      fileList.value = arr.length > 0 && loadingFiles.length > 0 ? [...nextFiles, ...loadingFiles] : nextFiles
 
       const processed = processFileList(fileList.value)
       emit('update:modelValue', processed)
@@ -104,7 +114,10 @@ export default defineComponent({
         const arr = (isArray(nextVal) ? nextVal : [nextVal]).filter(
           (item) => Boolean(item[urlKey.value] || item[pathKey.value])
         )
-        const currentPaths = map(fileList.value, pathKey.value).sort()
+        const completedFiles = fileList.value.filter(
+          (item) => item.state !== 'loading' && item.state !== 'error'
+        )
+        const currentPaths = map(completedFiles, pathKey.value).sort()
         const nextPaths = map(arr, pathKey.value).sort()
 
         if (!isEqual(nextPaths, currentPaths) || !arr.every((item) => item._type === 'file')) {
@@ -123,8 +136,16 @@ export default defineComponent({
       Snackbar.warning(`文件大小不能超过 ${cfg.value.maxSize}MB`)
     }
 
-    const onRemove = () => {
-      submitFile()
+    const onRemove = (removedFile?: VarFile) => {
+      if (removedFile) {
+        const rawRemoved = toRaw(removedFile)
+        activeUploads.get(rawRemoved)?.abort()
+        activeUploads.delete(rawRemoved)
+        fileList.value = fileList.value.filter((item) => toRaw(item) !== rawRemoved)
+        submitFile()
+      } else {
+        nextTick(() => submitFile())
+      }
     }
 
     const hasCustomPreview = computed(
@@ -167,6 +188,7 @@ export default defineComponent({
 
     const onAfterRead = async (varFile: VarFile) => {
       const target = varFile as InternalVarFile
+      const rawTarget = toRaw(target)
       target.state = 'loading'
       target.progress = 0
 
@@ -188,11 +210,18 @@ export default defineComponent({
         formData.append(cfg.value.name, target.file)
       }
 
+      const fetcher = useFetch(undefined, globalConfig?.network?.client)
+      activeUploads.set(rawTarget, fetcher)
+
       try {
-        const res = await useFetch().post(uploadUrl, formData, {
+        const res = await fetcher.post(uploadUrl, formData, {
           withCredentials: true,
           headers: cfg.value.headers,
         })
+
+        if (!fileList.value.some((item) => toRaw(item) === rawTarget)) {
+          return
+        }
 
         let result = res?.result
         if (res?.status === STATUS.STATE_CODE_SUCCESS) {
@@ -213,10 +242,20 @@ export default defineComponent({
           target.state = 'error'
           Snackbar.error(typeof result === 'string' ? result : '上传失败')
         }
-      } catch (err) {
+      } catch (err: any) {
+        if (
+          !fileList.value.some((item) => toRaw(item) === rawTarget) ||
+          err?.code === 'ERR_CANCELED' ||
+          err?.name === 'CanceledError' ||
+          err?.name === 'AbortError'
+        ) {
+          return
+        }
         console.error(err)
         target.state = 'error'
         Snackbar.error('上传失败')
+      } finally {
+        activeUploads.delete(rawTarget)
       }
     }
 

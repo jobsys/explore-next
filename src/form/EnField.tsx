@@ -1,6 +1,7 @@
 import { computed, defineComponent, inject, nextTick, ref, watch, type PropType } from 'vue'
 import { Icon as VarIcon, Input as VarInput, Tooltip as VarTooltip, type InputType, type Variant } from '@varlet/ui'
 import { EMPTY_CONFIG, EN_CONFIG } from '../provider/config'
+import { useTheme } from '../provider/useTheme'
 import { normalizeRules } from './utils'
 import type { EnFieldVariant, EnFormRule } from './types'
 import './field.less'
@@ -31,8 +32,12 @@ export default defineComponent({
   emits: ['update:modelValue', 'click', 'clear'],
   setup(props, { emit, slots }) {
     const globalConfig = inject<Record<string, any>>(EN_CONFIG, EMPTY_CONFIG)
+    const theme = useTheme()
     const resolvedVariant = computed<EnFieldVariant>(
-      () => props.variant ?? globalConfig?.form?.fieldVariant ?? 'standard'
+      () =>
+        props.variant ??
+        globalConfig?.form?.fieldVariant ??
+        (theme.preset === 'soft' ? 'soft' : 'standard')
     )
     const isSoft = computed(() => resolvedVariant.value === 'soft')
     const inputRef = ref<any>(null)

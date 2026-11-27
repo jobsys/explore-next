@@ -1,6 +1,7 @@
 import { defineComponent } from 'vue'
 import { Button as VarButton } from '@varlet/ui'
 import { useComponentConfig } from '../provider/config'
+import { useTheme } from '../provider/useTheme'
 import { buttonDefaults, buttonNamespace } from './config'
 import { enButtonProps } from './props'
 import './index.less'
@@ -14,6 +15,7 @@ export default defineComponent({
   emits: ['click'],
   setup(props, { emit, slots }) {
     const merged = useComponentConfig(buttonNamespace, buttonDefaults, props)
+    const theme = useTheme()
 
     const onClick = (e: Event) => {
       emit('click', e)
@@ -43,6 +45,7 @@ export default defineComponent({
           disabled={cfg.disabled}
           round={cfg.round}
           block={cfg.block}
+          elevation={theme.preset === 'soft' ? false : undefined}
           onClick={onClick}
           {...cfg.buttonProps}
         >

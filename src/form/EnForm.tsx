@@ -12,6 +12,7 @@ import {
 import { Dialog, Form as VarForm, Skeleton as VarSkeleton, Snackbar } from '@varlet/ui'
 import { cloneDeep, every, isEqual, isFunction, isObject, isString, pick } from 'lodash-es'
 import { EMPTY_CONFIG, EN_CONFIG, useComponentConfig } from '../provider/config'
+import { useTheme } from '../provider/useTheme'
 import { useCache, useFetch, useFormFail, useFormFormat, useProcessStatusSuccess } from '../hooks'
 import EnButton from '../button/EnButton'
 import { uploaderDefaults } from '../uploader/config'
@@ -20,7 +21,7 @@ import { initItemDefaultValue } from './utils'
 import { renderFormItem } from './FormItem'
 import { formDefaults, formNamespace } from './config'
 import { enFormProps } from './props'
-import type { EnFormItemConfig } from './types'
+import type { EnFieldVariant, EnFormItemConfig } from './types'
 import './index.less'
 
 /**
@@ -33,6 +34,13 @@ export default defineComponent({
   setup(props, { expose, emit, slots }) {
     const cfg = useComponentConfig(formNamespace, formDefaults, props)
     const globalConfig = inject<Record<string, any>>(EN_CONFIG, EMPTY_CONFIG)
+    const theme = useTheme()
+    const resolvedFieldVariant = computed<EnFieldVariant>(
+      () =>
+        props.fieldVariant ??
+        globalConfig?.form?.fieldVariant ??
+        (theme.preset === 'soft' ? 'soft' : cfg.value.fieldVariant)
+    )
     const uploaderConfig = computed(() => ({
       ...uploaderDefaults,
       ...globalConfig?.uploader,
@@ -301,7 +309,7 @@ export default defineComponent({
                   renderFormItem(item, submitForm, {
                     readonly: c.readonly,
                     disabled: c.disabled,
-                    fieldVariant: c.fieldVariant,
+                    fieldVariant: resolvedFieldVariant.value,
                     helpMode: c.helpMode,
                     dividerProps: props.dividerProps,
                     slots,

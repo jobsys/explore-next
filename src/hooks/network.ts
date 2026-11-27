@@ -54,10 +54,10 @@ function resolveNetworkProvider(): { client?: AxiosInstance } {
 /**
  * 通用 AJAX 请求 hook，默认使用 axios 与 Varlet Snackbar，支持通过 EnProvider config.network.client 覆盖。
  */
-export function useFetch(fetcher?: FetcherState): UseFetchClient {
+export function useFetch(fetcher?: FetcherState, client?: AxiosInstance): UseFetchClient {
   const target: FetcherState = fetcher || { loading: false }
   const networkProvider = resolveNetworkProvider()
-  const httpClient: AxiosInstance = networkProvider.client || axios
+  const httpClient: AxiosInstance = client || networkProvider.client || axios
   const controller = new AbortController()
   let loadingHandle: { clear: () => void } | null = null
 

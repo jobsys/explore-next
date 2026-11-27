@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { Snackbar } from '@varlet/ui'
-import { watchTheme, type Theme } from '@varlet/cli/client'
+import { getBrowserTheme, watchTheme } from '@varlet/cli/client'
 import EnForm from '../EnForm'
 import EnProvider from '../../provider/EnProvider'
 import EnThemeProvider from '../../provider/EnThemeProvider'
@@ -13,10 +13,12 @@ const softLastPayload = ref<Record<string, any> | null>(null)
 const preset = ref<ThemePreset>('md3')
 const scheme = ref<ThemeScheme>('light')
 
-watchTheme((theme: Theme) => {
-  preset.value = theme.startsWith('md3') ? 'md3' : 'md2'
+const syncTheme = (theme: string) => {
+  preset.value = theme.startsWith('soft') ? 'soft' : theme.startsWith('md3') ? 'md3' : 'md2'
   scheme.value = theme.toLowerCase().includes('dark') ? 'dark' : 'light'
-})
+}
+syncTheme(getBrowserTheme())
+watchTheme((theme) => syncTheme(theme))
 
 const items: EnFormItemConfig[] = [
   { key: 'name', title: '姓名', required: true, help: '请输入与身份证一致的真实姓名' },

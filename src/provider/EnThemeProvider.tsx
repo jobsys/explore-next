@@ -12,7 +12,7 @@ import { EN_THEME_CONTEXT } from './useTheme'
 
 export const enThemeProviderProps = {
   /**
-   * 设计系统预设：md3 / md2
+   * 设计系统预设：md3 / md2 / soft
    */
   preset: {
     type: String as PropType<ThemePreset>,
@@ -89,12 +89,16 @@ export default defineComponent({
     )
 
     const appliedKeys = new Set<string>()
+    let syncedRootAttrs = false
 
     watchEffect(() => {
       if (!props.syncRoot || typeof document === 'undefined') {
         return
       }
       applyRootThemeVariables(document.documentElement, themeVars.value, appliedKeys)
+      document.documentElement.setAttribute('data-en-preset', props.preset)
+      document.documentElement.setAttribute('data-en-scheme', props.scheme)
+      syncedRootAttrs = true
     })
 
     onUnmounted(() => {
@@ -105,6 +109,11 @@ export default defineComponent({
         document.documentElement.style.removeProperty(key)
       }
       appliedKeys.clear()
+      if (syncedRootAttrs) {
+        document.documentElement.removeAttribute('data-en-preset')
+        document.documentElement.removeAttribute('data-en-scheme')
+        syncedRootAttrs = false
+      }
     })
 
     provide(EN_THEME_CONTEXT, {
@@ -128,7 +137,12 @@ export default defineComponent({
     const VarStyleProvider = StyleProvider.Component
 
     return () => (
-      <VarStyleProvider class="en-theme-provider" styleVars={themeVars.value}>
+      <VarStyleProvider
+        class={['en-theme-provider', `en-theme-provider--${props.preset}`]}
+        data-en-preset={props.preset}
+        data-en-scheme={props.scheme}
+        styleVars={themeVars.value}
+      >
         {slots.default?.()}
       </VarStyleProvider>
     )

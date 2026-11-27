@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { watchTheme, type Theme } from '@varlet/cli/client'
+import { getBrowserTheme, watchTheme } from '@varlet/cli/client'
 import EnProvider from '../EnProvider'
 import EnThemeProvider from '../EnThemeProvider'
 import EnButton from '../../button/EnButton'
@@ -11,10 +11,16 @@ const preset = ref<ThemePreset>('md3')
 const primary = ref('#1ea69a')
 const outlineGlobal = ref(true)
 
-watchTheme((theme: Theme) => {
-  preset.value = theme.startsWith('md3') ? 'md3' : 'md2'
+const syncTheme = (theme: string) => {
+  preset.value = theme.startsWith('soft') ? 'soft' : theme.startsWith('md3') ? 'md3' : 'md2'
   scheme.value = theme.toLowerCase().includes('dark') ? 'dark' : 'light'
-})
+}
+syncTheme(getBrowserTheme())
+watchTheme((theme) => syncTheme(theme))
+
+const cyclePreset = () => {
+  preset.value = preset.value === 'md3' ? 'md2' : preset.value === 'md2' ? 'soft' : 'md3'
+}
 </script>
 
 <template>
@@ -45,7 +51,7 @@ watchTheme((theme: Theme) => {
           <en-button
             :block="false"
             size="small"
-            @click="preset = preset === 'md3' ? 'md2' : 'md3'"
+            @click="cyclePreset"
           >
             切换设计 ({{ preset.toUpperCase() }})
           </en-button>

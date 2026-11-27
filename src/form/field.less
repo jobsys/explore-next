@@ -10,6 +10,7 @@
     align-items: center;
     gap: 8px;
     margin-left: 8px;
+    line-height: 1;
     color: var(--en-text-secondary, var(--color-on-surface-variant, #6d6d6d));
   }
 
@@ -17,7 +18,16 @@
   &__help-trigger {
     display: inline-flex;
     align-items: center;
+    line-height: 1;
     cursor: pointer;
+  }
+
+  &__help-trigger {
+    .var-tooltip {
+      display: inline-flex;
+      align-items: center;
+      line-height: 1;
+    }
   }
 
   &__help-inline {

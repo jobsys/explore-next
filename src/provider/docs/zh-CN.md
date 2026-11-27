@@ -1,6 +1,6 @@
 # Provider 全局配置与主题
 
-`EnProvider` 允许在应用初始化时统一覆盖任意组件的任意可配置属性；`EnThemeProvider` 基于 Varlet `StyleProvider` 提供 MD3 / MD2、明暗模式与品牌主色动态切换能力。
+`EnProvider` 允许在应用初始化时统一覆盖任意组件的任意可配置属性；`EnThemeProvider` 基于 Varlet `StyleProvider` 提供 MD3 / MD2 / Soft、明暗模式与品牌主色动态切换能力。
 
 ### 引入
 
@@ -12,7 +12,8 @@ import { EnProvider, EnThemeProvider } from 'jobsys-explore-next'
 
 ```vue
 <template>
-  <en-theme-provider preset="md3" scheme="light" color-primary="#1ea69a">
+  <!-- 支持 preset: 'md3' | 'md2' | 'soft' -->
+  <en-theme-provider preset="soft" scheme="light" color-primary="#1ea69a">
     <en-provider :config="{ button: { round: false, type: 'primary' } }">
       <app />
     </en-provider>
@@ -58,7 +59,7 @@ import { EnProvider, EnThemeProvider } from 'jobsys-explore-next'
 
 | 参数 | 说明 | 类型 | 默认值 |
 | --- | --- | --- | --- |
-| `preset` | 设计系统预设 | _'md3' \| 'md2'_ | `'md3'` |
+| `preset` | 设计系统预设 | _'md3' \| 'md2' \| 'soft'_ | `'md3'` |
 | `scheme` | 明暗模式 | _'light' \| 'dark'_ | `'light'` |
 | `colorPrimary` | 品牌主色（Hex） | _string_ | `'#1ea69a'` |
 | `unit` | 运行时主题变量的单位转换模式 | _'px' \| 'viewport' \| 'rem'_ | `'px'` |
