@@ -1,0 +1,48 @@
+.en-form {
+  width: 100%;
+
+  &--inset {
+    padding: var(--en-form-inset-padding, 16px);
+    border-radius: var(--en-form-inset-radius, 20px);
+    background: var(--en-surface, var(--color-surface-container-low, var(--color-body, #fff)));
+  }
+
+  &--fixed {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px));
+  }
+
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--en-text, var(--color-text, rgba(0, 0, 0, 0.85)));
+    margin-bottom: 12px;
+  }
+
+  &__items {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  &__divider {
+    margin: 8px 0 4px;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+
+    &--fixed {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 99;
+      padding: 10px 16px;
+      padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+      background: var(--en-surface, var(--color-surface-container-low, var(--color-body, #fff)));
+      border-top: 1px solid var(--en-border-color, var(--color-outline, #ebedf0));
+    }
+  }
+}

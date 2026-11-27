@@ -1,0 +1,90 @@
+.en-field {
+  width: 100%;
+
+  &--picker {
+    cursor: pointer;
+  }
+
+  &__append-icons {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 8px;
+    color: var(--en-text-secondary, var(--color-on-surface-variant, #6d6d6d));
+  }
+
+  &__clear,
+  &__help-trigger {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  &__help-inline {
+    display: flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin-bottom: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--color-primary, #1ea69a);
+  }
+
+  &__help-bottom {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--en-text-secondary, var(--color-on-surface-variant, #6d6d6d));
+  }
+
+  &__append-outside {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--en-text-secondary, var(--color-on-surface-variant, #6d6d6d));
+    background: var(--en-surface-muted, var(--color-surface-container, rgba(128, 128, 128, 0.08)));
+  }
+
+  &--soft {
+    --field-decorator-standard-normal-non-hint-margin-top: 0px;
+    --field-decorator-standard-normal-margin-bottom: 0px;
+    --field-decorator-standard-normal-icon-margin-bottom: 0px;
+    --field-decorator-placeholder-size: 14px;
+    --input-input-font-size: 14px;
+    --input-textarea-height: auto;
+
+    .en-field__label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: var(--en-text-secondary, var(--color-on-surface-variant, #6b7280));
+    }
+
+    .en-field__required {
+      margin-left: 2px;
+      color: var(--color-danger, #ef4444);
+    }
+
+    .var-field-decorator__controller {
+      background: var(--en-field-soft-bg, var(--en-surface-muted, rgba(15, 23, 42, 0.045)));
+      border-radius: var(--en-field-soft-radius, 16px);
+      padding: var(--en-field-soft-padding, 10px 14px);
+      transition: box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    .var-field-decorator--focus .var-field-decorator__controller {
+      box-shadow: inset 0 0 0 1.5px var(--en-primary, var(--color-primary, #2563eb));
+    }
+
+    .var-field-decorator--error .var-field-decorator__controller {
+      box-shadow: inset 0 0 0 1.5px var(--color-danger, #ef4444);
+    }
+
+    .var-form-details {
+      padding: 4px 4px 0;
+    }
+  }
+}

@@ -1,0 +1,53 @@
+.en-matrix {
+  width: 100%;
+
+  &__container {
+    width: 100%;
+    overflow-x: auto;
+    border-radius: 12px;
+    background: var(--en-surface-muted, var(--color-surface-container, rgba(128, 128, 128, 0.08)));
+  }
+
+  &__table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 100%;
+    font-size: 13px;
+    color: var(--en-text, var(--color-text, rgba(0, 0, 0, 0.85)));
+
+    th,
+    td {
+      padding: 10px 8px;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    thead th {
+      font-weight: 500;
+      color: var(--en-text-secondary, var(--color-on-surface-variant, #6d6d6d));
+      border-bottom: 1px solid var(--en-border-color, var(--color-outline, #ebedf0));
+      white-space: nowrap;
+    }
+
+    tbody tr:not(:last-child) td {
+      border-bottom: 1px solid var(--en-border-color, var(--color-outline, #ebedf0));
+    }
+  }
+
+  &__row-label {
+    text-align: left;
+    font-weight: 500;
+    min-width: 88px;
+    white-space: nowrap;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--en-surface-muted, var(--color-surface-container, #f5f7f7));
+  }
+
+  &__cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

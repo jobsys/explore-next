@@ -1,0 +1,94 @@
+{
+  "name": "jobsys-explore-next",
+  "version": "0.1.0",
+  "description": "Modern Vue 3 + Varlet UI (Material Design 3) mobile component library for jobsys",
+  "keywords": [
+    "jobsys",
+    "explore-next",
+    "varlet",
+    "vue",
+    "vue3",
+    "mobile",
+    "material-design"
+  ],
+  "license": "ISC",
+  "author": "sinceow@163.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jobsys/explore-next"
+  },
+  "type": "module",
+  "main": "./es/index.mjs",
+  "module": "./es/index.mjs",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./es/index.mjs",
+      "types": "./types/index.d.ts"
+    },
+    "./hooks": {
+      "import": "./es/hooks/index.mjs"
+    },
+    "./directives": {
+      "import": "./es/directives/index.mjs"
+    },
+    "./style.css": "./es/explore-next.css",
+    "./es/*": "./es/*"
+  },
+  "files": [
+    "es",
+    "lib",
+    "types"
+  ],
+  "scripts": {
+    "dev": "varlet-cli dev",
+    "compile": "varlet-cli compile",
+    "build": "varlet-cli build",
+    "preview": "varlet-cli preview",
+    "docs:api": "node scripts/generate-api-docs.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "oxlint",
+    "fmt": "oxfmt write ."
+  },
+  "dependencies": {
+    "@vueuse/core": "^14.2.1",
+    "sm-crypto-v2": "^1.15.1"
+  },
+  "peerDependencies": {
+    "@varlet/ui": "^3.20.12",
+    "axios": "^1.13.6",
+    "dayjs": "^1.11.19",
+    "lodash-es": "^4.17.23",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/lodash-es": "^4.17.12",
+    "@varlet/cli": "^3.20.12",
+    "@varlet/preset-tailwindcss": "3.20.12",
+    "@varlet/shared": "^3.20.12",
+    "@varlet/touch-emulator": "^3.20.12",
+    "@varlet/ui": "^3.20.12",
+    "@vitejs/plugin-vue": "^6.0.4",
+    "@vitejs/plugin-vue-jsx": "^5.1.4",
+    "@vue/test-utils": "^2.4.6",
+    "axios": "^1.13.6",
+    "clipboard": "^2.0.11",
+    "dayjs": "^1.11.19",
+    "happy-dom": "^17.4.4",
+    "less": "^4.5.1",
+    "lodash-es": "^4.17.23",
+    "oxfmt": "^0.36.0",
+    "oxlint": "^1.51.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1",
+    "vue": "^3.5.29",
+    "vue-router": "^5.5.1"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "packageManager": "pnpm@9.15.4"
+}

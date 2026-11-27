@@ -1,0 +1,84 @@
+.en-password {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  --input-input-height: 22px;
+  --input-input-font-size: 14px;
+  --field-decorator-placeholder-size: 14px;
+  --field-decorator-text-color: var(--en-text, var(--color-text, rgba(0, 0, 0, 0.85)));
+  --field-decorator-placeholder-color: var(
+    --en-text-secondary,
+    var(--color-on-surface-variant, #8c8c8c)
+  );
+  --field-decorator-blur-color: transparent;
+  --field-decorator-line-border-radius: 10px;
+  --field-decorator-icon-size: 18px;
+  --field-decorator-outlined-small-margin-top: 8px;
+  --field-decorator-outlined-small-margin-bottom: 8px;
+  --field-decorator-outlined-small-icon-margin-top: 8px;
+  --field-decorator-outlined-small-icon-margin-bottom: 8px;
+  --field-decorator-outlined-small-padding-left: 12px;
+  --field-decorator-outlined-small-padding-right: 12px;
+
+  &__input {
+    width: 100%;
+
+    .var-field-decorator__controller {
+      background: var(
+        --en-surface-muted,
+        var(--color-surface-container, rgba(128, 128, 128, 0.08))
+      );
+      border-radius: 10px;
+    }
+  }
+
+  &__eye-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    margin-left: 6px;
+    border: none;
+    background: transparent;
+    color: var(--en-text-secondary, var(--color-on-surface-variant, #8c8c8c));
+    cursor: pointer;
+  }
+
+  &__strength {
+    display: flex;
+    gap: 6px;
+    padding: 0 2px;
+
+    &--bad .en-password__bar--active {
+      background: var(--color-danger, #f44336);
+    }
+
+    &--weak .en-password__bar--active {
+      background: var(--color-warning, #ff9800);
+    }
+
+    &--medium .en-password__bar--active {
+      background: var(--color-info, #2196f3);
+    }
+
+    &--strong .en-password__bar--active {
+      background: var(--color-success, #4caf50);
+    }
+  }
+
+  &__bar {
+    flex: 1;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--en-surface-muted, var(--color-surface-container, rgba(128, 128, 128, 0.14)));
+    transition: background-color 0.2s ease;
+  }
+
+  &__error {
+    font-size: 12px;
+    line-height: 1.4;
+    padding: 0 2px;
+    color: var(--color-danger, #f44336);
+  }
+}

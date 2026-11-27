@@ -1,0 +1,120 @@
+.en-file-preview__popup {
+  height: 85vh;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  overflow: hidden;
+
+  &--fullscreen {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    border-radius: 0;
+  }
+}
+
+.en-file-preview {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  background: var(--en-surface, var(--color-surface-container-low, var(--color-body, #fff)));
+  color: var(--en-text, var(--color-text, rgba(0, 0, 0, 0.85)));
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 48px;
+    padding: 0 8px;
+    flex-shrink: 0;
+    border-bottom: 1px solid var(--en-border-color, var(--color-outline, #ebedf0));
+    background: var(--en-surface, var(--color-surface-container-low, var(--color-body, #fff)));
+  }
+
+  &__title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--en-text, var(--color-text, rgba(0, 0, 0, 0.85)));
+  }
+
+  &__header-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  &__icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--en-text-secondary, var(--color-on-surface-variant, #6d6d6d));
+    text-decoration: none;
+    cursor: pointer;
+
+    &:active {
+      background: var(--en-surface-muted, var(--color-surface-container, rgba(128, 128, 128, 0.12)));
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    position: relative;
+  }
+
+  &__viewer {
+    width: 100%;
+    height: 100%;
+  }
+
+  &__loading,
+  &__empty,
+  &__fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    height: 100%;
+    padding: 24px;
+  }
+
+  &__loading-text {
+    font-size: 14px;
+    color: var(--en-text-secondary, var(--color-on-surface-variant, #6d6d6d));
+  }
+
+  &__download-link {
+    display: inline-block;
+    text-decoration: none;
+  }
+
+  &__image {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 16px;
+    cursor: zoom-in;
+
+    img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      border-radius: 8px;
+    }
+  }
+}
