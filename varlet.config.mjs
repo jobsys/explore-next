@@ -238,6 +238,11 @@ export default defineConfig({
         doc: 'password',
         type: 2,
       },
+      {
+        text: { 'zh-CN': 'EnSegmented 分段控制器' },
+        doc: 'segmented',
+        type: 2,
+      },
     ],
   },
   mobile: {

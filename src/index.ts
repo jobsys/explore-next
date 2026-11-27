@@ -29,6 +29,7 @@ import { EnSurvey } from './survey'
 import { EnFilePreview } from './file-preview'
 import { EnCopy } from './copy'
 import { EnPassword } from './password'
+import { EnSegmented } from './segmented'
 import { _configStatus, type StatusCodeMap } from './hooks'
 
 export * from './provider'
@@ -42,6 +43,7 @@ export * from './survey'
 export * from './file-preview'
 export * from './copy'
 export * from './password'
+export * from './segmented'
 export * from './hooks'
 export * from './directives'
 
@@ -75,6 +77,7 @@ const components = [
   EnFilePreview,
   EnCopy,
   EnPassword,
+  EnSegmented,
 ]
 
 export interface ExploreNextConfigOptions {

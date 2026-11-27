@@ -148,4 +148,74 @@ describe('EnPagination', () => {
     expect(vm.pagination.error).toBe(true)
     expect(vm.pagination.loading).toBe(false)
   })
+
+  it('does not trigger VarList loading or duplicate request during pull-to-refresh', async () => {
+    let resolveRefresh!: (value: any) => void
+    const request = vi
+      .fn()
+      .mockResolvedValueOnce({
+        items: [{ id: 1, name: 'Old Item' }],
+        totalSize: 1,
+        currentPage: 1,
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRefresh = resolve
+          })
+      )
+
+    const wrapper = mount(EnPagination, {
+      props: {
+        request,
+      },
+      slots: {
+        renderItem: ({ item }: any) => <div class="row-item">{item.name}</div>,
+      },
+    })
+
+    const vm = wrapper.vm as any
+    const varList = wrapper.findComponent({ name: 'VarList' })
+    expect(varList.exists()).toBe(true)
+
+    // 模拟 VarList 真实加载流程：先 emit update:loading(true)，再 emit load
+    varList.vm.$emit('update:loading', true)
+    varList.vm.$emit('load')
+    await flushPromises()
+    await nextTick()
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(vm.pagination.loading).toBe(false)
+    expect(vm.pagination.finished).toBe(true)
+
+    const pullRefresh = wrapper.findComponent({ name: 'VarPullRefresh' })
+    pullRefresh.vm.$emit('update:modelValue', true)
+    pullRefresh.vm.$emit('refresh')
+    await nextTick()
+
+    expect(vm.pagination.loading).toBe(false)
+    expect(wrapper.find('.var-list__loading').exists()).toBe(false)
+
+    // 即使 VarList 在下拉刷新期间尝试触发 loading 和 load，也应被拦截
+    varList.vm.$emit('update:loading', true)
+    varList.vm.$emit('load')
+    await nextTick()
+
+    expect(vm.pagination.loading).toBe(false)
+    expect(wrapper.find('.var-list__loading').exists()).toBe(false)
+    expect(request).toHaveBeenCalledTimes(2)
+
+    resolveRefresh({
+      items: [
+        { id: 1, name: 'New Item 1' },
+        { id: 2, name: 'New Item 2' },
+      ],
+      totalSize: 2,
+      currentPage: 1,
+    })
+    await flushPromises()
+    await nextTick()
+
+    expect(vm.pagination.loading).toBe(false)
+    expect(vm.items()).toHaveLength(2)
+  })
 })

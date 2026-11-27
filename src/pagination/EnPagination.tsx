@@ -147,16 +147,18 @@ export default defineComponent({
       }
     })
 
-    const loadMore = async (refresh = false) => {
+    const loadMore = async (refresh = false, isPullRefresh = false) => {
       const cfg = config.value
 
       if (refresh) {
-        state.items = []
+        if (!isPullRefresh) {
+          state.items = []
+          state.finished = false
+          state.empty = false
+        }
         state.currentPage = 1
         state.error = false
         state.errorMessage = ''
-        state.finished = false
-        state.empty = false
         if (props.persistence) {
           if (mainCacheKey) useCache(mainCacheKey, getStorage()).remove()
           if (scrollCacheKey) useCache(scrollCacheKey, getStorage()).remove()
@@ -176,10 +178,10 @@ export default defineComponent({
         ...state.searchParams,
       }
 
-      state.loading = true
-      if (refresh) {
+      if (isPullRefresh) {
         state.refreshLoading = true
       } else {
+        state.loading = true
         state.searchLoading = true
       }
 
@@ -207,7 +209,10 @@ export default defineComponent({
 
         state.error = false
         state.errorMessage = ''
-        state.items = cfg.singlePage ? normalized.items : [...state.items, ...normalized.items]
+        state.items =
+          cfg.singlePage || isPullRefresh
+            ? normalized.items
+            : [...state.items, ...normalized.items]
         state.currentPage = normalized.currentPage
         state.totalSize = normalized.totalSize
         state.empty = normalized.totalSize === 0 && state.items.length === 0
@@ -264,6 +269,7 @@ export default defineComponent({
     }
 
     const onLoad = () => {
+      if (state.refreshLoading) return
       if (!state.isFirstLoad || (state.isFirstLoad && state.currentPage !== 1)) {
         state.currentPage += 1
       }
@@ -354,7 +360,10 @@ export default defineComponent({
             ) : (
               <VarList
                 loading={state.loading}
-                onUpdate:loading={(v: boolean) => (state.loading = v)}
+                onUpdate:loading={(v: boolean) => {
+                  if (v && state.refreshLoading) return
+                  state.loading = v
+                }}
                 error={state.error}
                 onUpdate:error={(v: boolean) => (state.error = v)}
                 immediateCheck={onImmediateCheck()}
@@ -387,7 +396,7 @@ export default defineComponent({
             class="en-pagination__refresh"
             modelValue={state.refreshLoading}
             onUpdate:modelValue={(v: boolean) => (state.refreshLoading = v)}
-            onRefresh={() => loadMore(true)}
+            onRefresh={() => loadMore(true, true)}
             {...prProps}
           >
             {renderBody()}
