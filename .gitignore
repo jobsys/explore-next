@@ -8,3 +8,4 @@ highlight
 .varlet
 *.log
 .DS_Store
+.idea
