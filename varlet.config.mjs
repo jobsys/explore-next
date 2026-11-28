@@ -219,11 +219,6 @@ export default defineConfig({
         type: 2,
       },
       {
-        text: { 'zh-CN': 'EnSurvey 问卷调查' },
-        doc: 'survey',
-        type: 2,
-      },
-      {
         text: { 'zh-CN': 'EnFilePreview 文件预览' },
         doc: 'file-preview',
         type: 2,
@@ -241,6 +236,15 @@ export default defineConfig({
       {
         text: { 'zh-CN': 'EnSegmented 分段控制器' },
         doc: 'segmented',
+        type: 2,
+      },
+      {
+        text: { 'zh-CN': '业务组件' },
+        type: 1,
+      },
+      {
+        text: { 'zh-CN': 'EnSurvey 问卷调查' },
+        doc: 'survey',
         type: 2,
       },
     ],

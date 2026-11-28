@@ -17,6 +17,12 @@ export interface EnSurveyConfig {
   finishTitle: string
   /** 结束页描述文案 */
   finishDescription: string
+  /** 提交模式：'final' 仅最后一章统一提交，'chapter' 每章提交后进入下一章 */
+  submitMode: 'final' | 'chapter'
+  /** 是否自动为题目标题添加全局序号（如 1. 标题） */
+  showQuestionNumber: boolean
+  /** 结束页完成按钮文案 */
+  finishButtonText: string
 }
 
 export const surveyDefaults: EnSurveyConfig = {
@@ -36,4 +42,10 @@ export const surveyDefaults: EnSurveyConfig = {
   finishTitle: '提交成功',
   /** 结束页描述文案 */
   finishDescription: '感谢您的参与！',
+  /** 提交模式：'final' 仅最后一章统一提交，'chapter' 每章提交后进入下一章 */
+  submitMode: 'final',
+  /** 是否自动为题目标题添加全局序号 */
+  showQuestionNumber: false,
+  /** 结束页完成按钮文案 */
+  finishButtonText: '完成',
 }

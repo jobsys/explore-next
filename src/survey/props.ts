@@ -99,4 +99,34 @@ export const surveyProps = {
     type: String,
     default: undefined,
   },
+  /** 问卷标识（传入后提交载荷自动包装为 { slug, answers }） */
+  slug: {
+    type: [Number, String] as PropType<number | string>,
+    default: '',
+  },
+  /** 起始章节（从 1 开始，如续填上次完成章节；0 表示从第 1 章开始） */
+  startChapter: {
+    type: Number,
+    default: 0,
+  },
+  /** 提交模式（'final' 仅最后一章提交，'chapter' 每章独立提交） */
+  submitMode: {
+    type: String as PropType<'final' | 'chapter' | undefined>,
+    default: undefined,
+  },
+  /** 是否自动为题目标题添加全局序号 */
+  showQuestionNumber: {
+    type: Boolean as PropType<boolean | undefined>,
+    default: undefined,
+  },
+  /** 结束页是否显示完成按钮 */
+  showFinishButton: {
+    type: Boolean,
+    default: true,
+  },
+  /** 结束页完成按钮文案 */
+  finishButtonText: {
+    type: String,
+    default: undefined,
+  },
 }

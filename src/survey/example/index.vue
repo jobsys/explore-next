@@ -62,6 +62,10 @@ const onSuccess = (payload: Record<string, any>) => {
   result.value = payload
   Snackbar.success('问卷已提交')
 }
+
+const onFinish = () => {
+  Snackbar.info('已触发 @finish 事件')
+}
 </script>
 
 <template>
@@ -70,10 +74,13 @@ const onSuccess = (payload: Record<string, any>) => {
       <div style="padding: 12px; display: flex; flex-direction: column; gap: 12px">
         <en-survey
           title="教学质量问卷调查"
+          slug="course-quality-2026"
           description="本问卷共分三章，预计耗时 2 分钟，请真实评价您的学习体验。"
           show-intro
+          show-question-number
           :questions="questions"
           @success="onSuccess"
+          @finish="onFinish"
         />
 
         <pre

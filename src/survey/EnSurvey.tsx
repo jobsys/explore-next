@@ -17,9 +17,13 @@ export interface SurveyChapter {
 
 export type SurveyPhase = 'intro' | 'answering' | 'finished'
 
-export function splitQuestionsIntoChapters(questions: EnFormItemConfig[]): SurveyChapter[] {
+export function splitQuestionsIntoChapters(
+  questions: EnFormItemConfig[],
+  options?: { showQuestionNumber?: boolean }
+): SurveyChapter[] {
   if (!questions.length) return []
 
+  const showQuestionNumber = Boolean(options?.showQuestionNumber)
   const chapters: SurveyChapter[] = []
   let current: SurveyChapter = { title: '', items: [] }
 
@@ -38,7 +42,11 @@ export function splitQuestionsIntoChapters(questions: EnFormItemConfig[]): Surve
     }
 
     const { break: _ignored, ...cleanItem } = item
-    current.items.push(cleanItem)
+    const normalizedItem: EnFormItemConfig =
+      showQuestionNumber && cleanItem.title
+        ? { ...cleanItem, title: `${index + 1}. ${cleanItem.title}` }
+        : cleanItem
+    current.items.push(normalizedItem)
   })
 
   if (current.items.length > 0) {
@@ -48,10 +56,23 @@ export function splitQuestionsIntoChapters(questions: EnFormItemConfig[]): Surve
   return chapters
 }
 
+export function resolveStartChapterIndex(startChapter: number, chapterCount: number): number {
+  if (chapterCount <= 0 || startChapter <= 0) return 0
+  return Math.max(0, Math.min(startChapter - 1, chapterCount - 1))
+}
+
 export default defineComponent({
   name: 'EnSurvey',
   props: surveyProps,
-  emits: ['start', 'step-change', 'submit', 'success'],
+  emits: [
+    'start',
+    'step-change',
+    'submit',
+    'success',
+    'chapter-submit',
+    'chapter-success',
+    'finish',
+  ],
   setup(props, { emit, expose, slots }) {
     const config = useComponentConfig(surveyNamespace, surveyDefaults, props)
     const chapterFormRef = ref<EnFormExposed | null>(null)
@@ -74,7 +95,25 @@ export default defineComponent({
     )
 
     const chapters = computed<SurveyChapter[]>(() =>
-      splitQuestionsIntoChapters(resolvedQuestions.value)
+      splitQuestionsIntoChapters(resolvedQuestions.value, {
+        showQuestionNumber: config.value.showQuestionNumber,
+      })
+    )
+
+    watch(
+      [() => props.startChapter, () => chapters.value.length],
+      ([startChapter, chapterCount], [prevStartChapter]) => {
+        if (chapterCount <= 0) {
+          currentChapterIndex.value = 0
+          return
+        }
+        if (startChapter !== prevStartChapter || currentChapterIndex.value === 0) {
+          currentChapterIndex.value = resolveStartChapterIndex(startChapter, chapterCount)
+        } else if (currentChapterIndex.value >= chapterCount) {
+          currentChapterIndex.value = chapterCount - 1
+        }
+      },
+      { immediate: true }
     )
 
     const totalChapters = computed(() => Math.max(1, chapters.value.length))
@@ -93,11 +132,44 @@ export default defineComponent({
       if (formVal && typeof formVal === 'object') {
         Object.assign(answers, formVal)
       }
+      return formVal && typeof formVal === 'object' ? formVal : {}
+    }
+
+    const getCurrentChapterAnswers = (formVal: Record<string, any>) => {
+      const chapterKeys = new Set(currentChapter.value.items.map((item) => item.key))
+      const chapterAnswers: Record<string, any> = {}
+      for (const key of chapterKeys) {
+        if (key in formVal) {
+          chapterAnswers[key] = formVal[key]
+        }
+      }
+      return chapterAnswers
+    }
+
+    const buildSubmitPayload = async (
+      sourceAnswers: Record<string, any>
+    ): Promise<Record<string, any> | null> => {
+      const hasSlug = props.slug !== '' && props.slug !== null && props.slug !== undefined
+      const base: Record<string, any> = hasSlug
+        ? { slug: props.slug, answers: cloneDeep(sourceAnswers) }
+        : cloneDeep(sourceAnswers)
+
+      if (isFunction(props.beforeSubmit)) {
+        const hooked = await props.beforeSubmit(base)
+        if (hooked === false) return null
+        if (hooked && typeof hooked === 'object') {
+          return hooked
+        }
+      }
+      return base
     }
 
     const start = () => {
       phase.value = 'answering'
-      currentChapterIndex.value = 0
+      currentChapterIndex.value = resolveStartChapterIndex(
+        props.startChapter,
+        chapters.value.length
+      )
       emit('start')
     }
 
@@ -124,7 +196,36 @@ export default defineComponent({
         Snackbar.error('请检查当前页必填项')
         return
       }
-      syncChapterAnswers()
+      const chapterVal = syncChapterAnswers()
+
+      if (config.value.submitMode === 'chapter') {
+        const payload = await buildSubmitPayload(getCurrentChapterAnswers(chapterVal))
+        if (payload === null) return
+
+        const chapterIndex = currentChapterIndex.value
+        emit('chapter-submit', { chapterIndex, payload })
+
+        if (props.submitUrl) {
+          try {
+            const res = await useFetch(submitFetcher).post(props.submitUrl, payload)
+            useProcessStatusSuccess(res, () => {
+              emit('chapter-success', { chapterIndex, response: res })
+              if (currentChapterIndex.value < chapters.value.length - 1) {
+                goTo(currentChapterIndex.value + 1)
+              }
+            })
+          } catch {
+            Snackbar.error('提交失败，请重试')
+          }
+        } else {
+          emit('chapter-success', { chapterIndex, response: payload })
+          if (currentChapterIndex.value < chapters.value.length - 1) {
+            goTo(currentChapterIndex.value + 1)
+          }
+        }
+        return
+      }
+
       if (currentChapterIndex.value < chapters.value.length - 1) {
         goTo(currentChapterIndex.value + 1)
       }
@@ -136,16 +237,11 @@ export default defineComponent({
         Snackbar.error('请检查当前页必填项')
         return
       }
-      syncChapterAnswers()
-
-      let payload: Record<string, any> = cloneDeep(answers)
-      if (isFunction(props.beforeSubmit)) {
-        const hooked = await props.beforeSubmit(payload)
-        if (hooked === false) return
-        if (hooked && typeof hooked === 'object') {
-          payload = hooked
-        }
-      }
+      const chapterVal = syncChapterAnswers()
+      const source =
+        config.value.submitMode === 'chapter' ? getCurrentChapterAnswers(chapterVal) : answers
+      const payload = await buildSubmitPayload(source)
+      if (payload === null) return
 
       emit('submit', payload)
 
@@ -153,7 +249,7 @@ export default defineComponent({
         try {
           const res = await useFetch(submitFetcher).post(props.submitUrl, payload)
           useProcessStatusSuccess(res, () => {
-            if (config.value.showFinish !== false && props.showFinish) {
+            if (props.showFinish) {
               phase.value = 'finished'
             }
             emit('success', res)
@@ -169,12 +265,19 @@ export default defineComponent({
       }
     }
 
+    const onFinish = () => {
+      emit('finish')
+    }
+
     const reset = () => {
       for (const k of Object.keys(answers)) {
         delete answers[k]
       }
       Object.assign(answers, cloneDeep(props.data || {}))
-      currentChapterIndex.value = 0
+      currentChapterIndex.value = resolveStartChapterIndex(
+        props.startChapter,
+        chapters.value.length
+      )
       phase.value = props.showIntro ? 'intro' : 'answering'
     }
 
@@ -234,13 +337,27 @@ export default defineComponent({
           <div class="en-survey en-survey--finished">
             <div class="en-survey__card">
               {slots.finish ? (
-                slots.finish({ reset, answers: cloneDeep(answers) })
+                slots.finish({ reset, finish: onFinish, answers: cloneDeep(answers) })
               ) : (
-                <VarResult
-                  type="success"
-                  title={cfg.finishTitle}
-                  description={cfg.finishDescription}
-                />
+                <>
+                  <VarResult
+                    type="success"
+                    title={cfg.finishTitle}
+                    description={cfg.finishDescription}
+                  />
+                  {props.showFinishButton && (
+                    <div class="en-survey__finish-action">
+                      <EnButton
+                        type="primary"
+                        block
+                        buttonProps={{ elevation: false }}
+                        onClick={onFinish}
+                      >
+                        {cfg.finishButtonText}
+                      </EnButton>
+                    </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -305,6 +422,8 @@ export default defineComponent({
                 <EnButton
                   type="primary"
                   block
+                  fetcher={cfg.submitMode === 'chapter' ? submitFetcher : undefined}
+                  disabled={props.disabled}
                   buttonProps={{ elevation: false }}
                   onClick={next}
                 >
